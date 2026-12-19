@@ -1,0 +1,56 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [vector]
+}
+
+enum UserRole {
+  CUSTOMER
+  FOOD_PROVIDER
+  ADMIN
+
+  @@map("user_role")
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+
+  @@map("account_status")
+}
+
+model User {
+  id            BigInt        @id @default(autoincrement())
+  fullName      String        @map("full_name") @db.VarChar(150)
+  email         String?       @unique @db.VarChar(255)
+  phone         String        @unique @db.VarChar(20)
+  passwordHash  String        @map("password_hash") @db.VarChar(255)
+  role          UserRole
+  status        AccountStatus @default(ACTIVE)
+  phoneVerified Boolean       @default(false) @map("phone_verified")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime?     @updatedAt @map("updated_at")
+
+  refreshTokens    RefreshToken[]
+
+  @@map("users")
+}
+
+
+model RefreshToken {
+  id        BigInt    @id @default(autoincrement())
+  userId    BigInt    @map("user_id")
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
