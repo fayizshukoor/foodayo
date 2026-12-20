@@ -4,12 +4,14 @@ import { PrismaUserRepository } from './infrastructure/persistence/prisma-user.r
 import { RegisterUseCase } from './application/use-cases/register.use-case.js';
 import { AuthController } from './presentation/auth.controller.js';
 import { RedisModule } from '../../redis/redis.module.js';
+import { VerifyOtpUseCase } from './application/use-cases/verify-otp.use-case.js';
 
 @Module({
     imports: [RedisModule],
     controllers: [AuthController],
     providers: [
         RegisterUseCase,
+        VerifyOtpUseCase,
         {
             provide: USER_REPOSITORY, 
             useClass: PrismaUserRepository

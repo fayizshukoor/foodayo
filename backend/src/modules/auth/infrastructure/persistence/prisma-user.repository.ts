@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { CreateUserData, IUserRepository } from "../../domain/repositories/user.repository.interface.js";
 import { PrismaService } from "../../../../database/prisma/prisma.service.js";
 import { UserEntity } from "../../domain/entities/user.entity.js";
+import type { UserRole } from "../../domain/user-role.js";
 
 @Injectable()
 export class PrismaUserRepository implements IUserRepository{
@@ -13,7 +14,7 @@ export class PrismaUserRepository implements IUserRepository{
         phone: string;
         email: string | null;
         passwordHash: string;
-        role: 'CUSTOMER' | 'FOOD_PROVIDER' | 'ADMIN';
+        role: UserRole;
         phoneVerified: boolean;
     }): UserEntity{
         return new UserEntity(
@@ -32,11 +33,6 @@ export class PrismaUserRepository implements IUserRepository{
         return row ? this.toEntity(row) : null;
     }
 
-    async findByEmail(email: string): Promise<UserEntity | null> {
-        const row = await this.prisma.user.findUnique({ where: { email }});
-        return row ? this.toEntity(row) : null;
-    }
-
     async create(data: CreateUserData): Promise<UserEntity> {
         const row = await this.prisma.user.create({
             data:{
@@ -48,6 +44,14 @@ export class PrismaUserRepository implements IUserRepository{
             }
         });
 
+        return this.toEntity(row);
+    }
+
+    async markPhoneVerified(userId: string): Promise<UserEntity> {
+        const row = await this.prisma.user.update({
+            where: { id: BigInt(userId) },
+            data: { phoneVerified: true }
+        });
         return this.toEntity(row);
     }
 }

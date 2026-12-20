@@ -1,4 +1,6 @@
+import { randomInt } from 'node:crypto';
 import { ConflictException, Inject, Injectable } from "@nestjs/common";
+import { AuthErrorCode } from "../../domain/auth-error-codes.js";
 import { USER_REPOSITORY } from "../../domain/repositories/user.repository.interface.js";
 import type { IUserRepository } from "../../domain/repositories/user.repository.interface.js";
 import { RedisService } from "../../../../redis/redis.service.js";
@@ -17,19 +19,9 @@ export class RegisterUseCase {
         const existingPhone = await this.userRepo.findByPhone(dto.phone);
         if (existingPhone) {
             throw new ConflictException({
-                code: 'PHONE_ALREADY_EXISTS',
+                code: AuthErrorCode.PHONE_ALREADY_EXISTS,
                 message: 'An account with this phone number already exists.'
             });
-        }
-
-        if (dto.email) {
-            const existingEmail = await this.userRepo.findByEmail(dto.email);
-            if (existingEmail) {
-                throw new ConflictException({
-                    code: 'EMAIL_ALREADY_EXISTS',
-                    message: 'An account with this email already exists. '
-                })
-            }
         }
 
         const passwordHash = await bcrypt.hash(dto.password, 10);
@@ -41,7 +33,7 @@ export class RegisterUseCase {
             role: dto.role
         });
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = randomInt(100_000, 1_000_000).toString();
         const otpHash = await bcrypt.hash(otp, 10);
         await this.redis.setWithTtl(`otp:register:${dto.phone}`, otpHash, 300);
 

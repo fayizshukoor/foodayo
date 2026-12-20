@@ -1,5 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { UserRole } from "../../domain/user-role.js";
+
+const registerableRoles = [UserRole.CUSTOMER, UserRole.FOOD_PROVIDER] as const;
+
 export class RegisterDto{
     @ApiProperty({ example: 'Arun Kumar' })
     @IsString()
@@ -12,6 +16,7 @@ export class RegisterDto{
     phone: string;
 
     @ApiPropertyOptional({ example: 'arun@example.com' })
+    @IsOptional()
     @IsString()
     @IsNotEmpty()
     email?: string;
@@ -24,9 +29,9 @@ export class RegisterDto{
         message:
         'Password must include at least 1 lowercase letter, 1 uppercase letter, 1 number, and 1 special character.',
     })
-  password: string;
-    @ApiProperty({ enum: ['CUSTOMER', 'FOOD_PROVIDER'], example: 'CUSTOMER'})
-    @IsIn(['CUSTOMER' , 'FOOD_PROVIDER'])
-    role: 'CUSTOMER' | 'FOOD_PROVIDER';
-    
+    password: string;
+
+    @ApiProperty({ enum: [...registerableRoles], example: UserRole.CUSTOMER })
+    @IsIn(registerableRoles)
+    role: (typeof registerableRoles)[number];
 }

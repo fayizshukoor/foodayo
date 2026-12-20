@@ -1,4 +1,4 @@
-export type UserRoleType = 'CUSTOMER' | 'FOOD_PROVIDER' | 'ADMIN';
+import type { UserRole } from "../user-role.js";
 
 export class UserEntity{
     constructor(
@@ -7,7 +7,7 @@ export class UserEntity{
         public readonly phone: string,
         public readonly email: string | null,
         public readonly passwordHash: string,
-        public readonly role: UserRoleType,
+        public readonly role: UserRole,
         public readonly phoneVerified: boolean,
     ){}
 }
