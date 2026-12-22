@@ -24,7 +24,15 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         return this.client.get(key);
     }
 
-    async del(key: string): Promise<void> {
-        await this.client.del(key);
+    async setIfAbsent(key: string, value: string, ttlSeconds: number): Promise<boolean> {
+        return (await this.client.set(key, value, 'EX', ttlSeconds, 'NX')) === 'OK';
+    }
+
+    async runScript(script: string, keys: string[], args: string[]): Promise<unknown> {
+        return this.client.eval(script, keys.length, ...keys, ...args);
+    }
+
+    async del(...keys: string[]): Promise<void> {
+        await this.client.del(...keys);
     }
 }

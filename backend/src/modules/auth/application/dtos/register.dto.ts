@@ -8,17 +8,20 @@ export class RegisterDto{
     @ApiProperty({ example: 'Arun Kumar' })
     @IsString()
     @IsNotEmpty()
+    @MaxLength(150)
     full_name: string;
     
     @ApiProperty({ example: '+919876543210' })
     @IsString()
     @IsNotEmpty()
+    @Matches(/^\+[1-9]\d{6,14}$/, { message: 'Use international phone format, e.g. +919876543210.' })
     phone: string;
 
     @ApiPropertyOptional({ example: 'arun@example.com' })
     @IsOptional()
     @IsString()
     @IsNotEmpty()
+    @MaxLength(255)
     email?: string;
 
     @ApiProperty({ example: 'Secret@123' })

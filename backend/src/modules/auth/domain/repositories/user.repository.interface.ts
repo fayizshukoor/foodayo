@@ -13,6 +13,5 @@ export interface CreateUserData{
 
 export interface IUserRepository{
     findByPhone(phone: string): Promise<UserEntity | null>;
-    create(data: CreateUserData): Promise<UserEntity>;
-    markPhoneVerified(userId: string): Promise<UserEntity>;
+    createVerified(data: CreateUserData): Promise<UserEntity>;
 }

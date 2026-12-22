@@ -1,3 +1,4 @@
+import { RegistrationService } from './application/registration.service.js';
 import { Module } from '@nestjs/common';
 import { USER_REPOSITORY } from './domain/repositories/user.repository.interface.js';
 import { PrismaUserRepository } from './infrastructure/persistence/prisma-user.repository.js';
@@ -10,6 +11,7 @@ import { VerifyOtpUseCase } from './application/use-cases/verify-otp.use-case.js
     imports: [RedisModule],
     controllers: [AuthController],
     providers: [
+        RegistrationService,
         RegisterUseCase,
         VerifyOtpUseCase,
         {

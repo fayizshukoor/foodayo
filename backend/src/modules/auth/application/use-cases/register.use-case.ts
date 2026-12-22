@@ -1,52 +1,35 @@
-import { randomInt } from 'node:crypto';
-import { ConflictException, Inject, Injectable } from "@nestjs/common";
-import { AuthErrorCode } from "../../domain/auth-error-codes.js";
-import { USER_REPOSITORY } from "../../domain/repositories/user.repository.interface.js";
-import type { IUserRepository } from "../../domain/repositories/user.repository.interface.js";
-import { RedisService } from "../../../../redis/redis.service.js";
-import { RegisterDto } from "../dtos/register.dto.js";
+import { randomUUID } from 'node:crypto';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { AuthErrorCode } from '../../domain/auth-error-codes.js';
+import { USER_REPOSITORY, type IUserRepository } from '../../domain/repositories/user.repository.interface.js';
+import { RegisterDto } from '../dtos/register.dto.js';
+import { RegistrationService } from '../registration.service.js';
 
 @Injectable()
 export class RegisterUseCase {
     constructor(
         @Inject(USER_REPOSITORY)
-        private readonly userRepo: IUserRepository,
-        private readonly redis: RedisService
-    ) { }
+        private readonly users: IUserRepository,
+        private readonly registrations: RegistrationService,
+    ) {}
 
     async execute(dto: RegisterDto) {
-        const existingPhone = await this.userRepo.findByPhone(dto.phone);
-        if (existingPhone) {
+        if (await this.users.findByPhone(dto.phone)) {
             throw new ConflictException({
                 code: AuthErrorCode.PHONE_ALREADY_EXISTS,
-                message: 'An account with this phone number already exists.'
+                message: 'An account with this phone number already exists.',
             });
         }
 
-        const passwordHash = await bcrypt.hash(dto.password, 10);
-        const user = await this.userRepo.create({
+        await this.registrations.reserveSend(dto.phone);
+        const id = randomUUID();
+        return this.registrations.issue(id, {
             fullName: dto.full_name,
             phone: dto.phone,
             email: dto.email ?? null,
-            passwordHash,
-            role: dto.role
+            passwordHash: await bcrypt.hash(dto.password, 10),
+            role: dto.role,
         });
-
-        const otp = randomInt(100_000, 1_000_000).toString();
-        const otpHash = await bcrypt.hash(otp, 10);
-        await this.redis.setWithTtl(`otp:register:${dto.phone}`, otpHash, 300);
-
-        // development logging
-        console.log(`[DEV OTP] ${dto.phone} => ${otp}`);
-
-        return {
-            id: user.id,
-            full_name: user.fullName,
-            phone: user.phone,
-            email: user.email,
-            role: user.role,
-            phone_verified: user.phoneVerified
-        };
     }
 }

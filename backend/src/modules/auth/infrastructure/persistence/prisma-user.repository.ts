@@ -33,26 +33,10 @@ export class PrismaUserRepository implements IUserRepository{
         return row ? this.toEntity(row) : null;
     }
 
-    async create(data: CreateUserData): Promise<UserEntity> {
+    async createVerified(data: CreateUserData): Promise<UserEntity> {
         const row = await this.prisma.user.create({
-            data:{
-                fullName: data.fullName,
-                phone: data.phone,
-                email: data.email ?? null,
-                passwordHash: data.passwordHash,
-                role: data.role
-            }
-        });
-
-        return this.toEntity(row);
-    }
-
-    async markPhoneVerified(userId: string): Promise<UserEntity> {
-        const row = await this.prisma.user.update({
-            where: { id: BigInt(userId) },
-            data: { phoneVerified: true }
+            data: { ...data, phoneVerified: true }
         });
         return this.toEntity(row);
     }
 }
-

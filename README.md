@@ -15,7 +15,7 @@ Under active development.
 | TypeScript | Programming language |
 | PostgreSQL | Database |
 | Prisma | ORM |
-| Redis | OTP storage |
+| Redis | Pending signups, OTPs and rate limits |
 | Docker | Local infrastructure |
 | Swagger | API documentation |
 
@@ -95,6 +95,32 @@ npm run start:dev
 Swagger UI is available at:
 
 http://localhost:3000/api/docs
+
+## Phone registration
+
+For local testing set `NODE_ENV=development` in `backend/.env` to read the code
+from the server console. SMS delivery still needs to be connected before deployment.
+
+1. POST `/api/v1/auth/register` with `full_name`, international `phone` (such as
+   `+919876543210`), `password`, `role` (CUSTOMER or FOOD_PROVIDER) and optional
+   `email`. Save `data.registration_id` from the 201 response. The first OTP is
+   generated automatically. No database user exists yet.
+2. POST `/api/v1/auth/verify-otp` with
+   `{"registration_id":"<uuid>","otp":"123456"}`. A successful response includes
+   `data.id`, `data.phone` and `data.phone_verified`. The client can discard the UUID.
+3. To replace a code, POST `/api/v1/auth/send-otp` with
+   `{"registration_id":"<uuid>"}`. Both send endpoints return `data.otp_expires_in`
+   in seconds. Each code lasts up to five minutes. Resending preserves the original
+   15-minute signup deadline. Restart registration on `REGISTRATION_EXPIRED`.
+
+Each phone has a 60-second send cooldown and five verification attempts per
+15-minute window, shared across signups. Redis loss requires starting over.
+Existing unverified PostgreSQL rows still reserve their phone numbers. Review
+and resolve those separately before rollout. Old phone-only OTPs cannot be used.
+
+To test with disposable PostgreSQL and Redis instances, configure `DATABASE_URL`,
+`REDIS_HOST` and `REDIS_PORT` in the backend, apply migrations, then run
+`npm run build` and `REGISTRATION_TEST=1 node --test test/registration.integration.mjs`.
 
 ## Development Roadmap
 
